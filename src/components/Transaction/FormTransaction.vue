@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, onMounted, watch } from 'vue'
+import { computed, ref, onMounted, watch, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router';
 
 import ScrollX from '@/commons/ScrollX.vue';
@@ -85,6 +85,7 @@ async function startRequest() {
         infoDate.value = currentDate()
         await loadCategoriesForActiveType()
         render.value = true
+        focusAmount()
         return
     }
 
@@ -158,6 +159,8 @@ async function performSave() {
         clearForm()
         if (id.value) {
             router.push({ name: 'List' })
+        } else {
+            focusAmount()
         }
     }
 }
@@ -209,10 +212,10 @@ const selectCategory = async (idCategory: number) => {
     focusAmount()
 }
 
-const focusAmount = async () => {
-    if (amountInput.value) {
-        amountInput.value.focus()
-    }
+function focusAmount() {
+    nextTick(() => {
+        amountInput.value?.focus()
+    })
 }
 
 const switchTransactionType = async () => {
@@ -228,15 +231,15 @@ const switchTransactionType = async () => {
         params: id.value ? { id: id.value } : {},
         query: route.query,
     })
+
+    if (!id.value) {
+        focusAmount()
+    }
 }
 
 const selectedCategory = ref<HTMLDivElement [] | null>(null);
 
-onMounted(async() => {
-    if (!id.value) {
-        focusAmount()
-    }
-
+onMounted(() => {
     if (selectedCategory.value && selectedCategory.value[0]) {
         selectedCategory.value[0].scrollIntoView({
           behavior: 'smooth',

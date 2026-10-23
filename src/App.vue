@@ -20,7 +20,7 @@ onMounted(async () => {
 <template>
   <Toaster richColors position="top-right" />
   <div class="w-full min-h-screen flex justify-center px-6 py-7">
-    <main class="w-12/12 md:w-6/12 2xl:w-8/12 relative">
+    <main class="w-full max-w-2xl relative">
       <template v-if="authReady && authenticated">
           <FullScreenOptions v-model="showOptions"/>
           <button class="z-50 absolute right-0 top-0" @click="showOptions = true">

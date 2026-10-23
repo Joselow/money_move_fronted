@@ -197,9 +197,12 @@ function applyCategoryToNotes(categoryName: string) {
 
     const commaIndex = trimmed.indexOf(',')
     if (commaIndex >= 0) {
+        if (trimmed.slice(0, commaIndex).trim() === categoryName) {
+            return
+        }
         notes.value = `${categoryName}${trimmed.slice(commaIndex)}`
     } else {
-        notes.value = `${categoryName}, `
+        notes.value = `${categoryName}, ${trimmed}`
     }
 }
 
@@ -306,6 +309,7 @@ onMounted(() => {
                     ref="amountInput"
                     :class="`${text} w-full h-32 pl-12 pr-4 text-center text-6xl font-light tracking-wide rounded-xl bg-transparent border-2 border-neutral-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-neutral-900 transition-all duration-300`"
                     :style="{ 'border-color': text === 'text-red-500' ? 'rgb(239 68 68)' : 'rgb(34 197 94)', 'color': text === 'text-red-500' ? 'rgb(239 68 68)' : 'rgb(34 197 94)' }"
+                    @keydown.enter.prevent="save"
                 />
             </div>
 

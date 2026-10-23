@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router';
 
 import ScrollX from '@/commons/ScrollX.vue';
 import CommonLoader from '@/commons/CommonLoader.vue';
+import DailyAccountConfirmModal from '@/components/Transaction/DailyAccountConfirmModal.vue';
 
 import { useConfig } from '@/composables/useConfig';
 import { useTransaction } from '@/composables/useTransaction';
@@ -15,6 +16,10 @@ import type { Category, TransactionItem, TransactionType } from '@/interfaces';
 import { getItem } from '@/utils/localStorage';
 import { currentDate } from '@/utils/date';
 import { toast } from 'vue-sonner';
+import {
+    isDailyAccountConfirmed,
+    markDailyAccountConfirmed,
+} from '@/helpers/dailyAccountConfirm';
 
 const { categories, getCategories } = useCategory()
 const { createTransaction, getTransactionById, updateTransaction, loading } = useTransaction()
@@ -51,6 +56,11 @@ const notes = ref('')
 const infoDate = ref<string | null>(null)
 const amountInput = ref<HTMLInputElement | null>(null)
 const render = ref(false)
+const showDailyAccountConfirm = ref(false)
+
+const accountDisplayName = computed(
+    () => config.account?.name?.trim() || 'Cuenta'
+)
 
 startRequest()
 
@@ -103,14 +113,30 @@ async function startRequest() {
     await loadCategoriesForActiveType()
 }
 
-const save = async() => {
+const save = async () => {
     if (!categoryId.value || !amount.value) {
         toast.error('Debe seleccionar una categoría y un monto valido')
         return
     }
 
+    const accountId = config.account?.id
+    if (accountId == null) {
+        toast.error('No hay cuenta activa seleccionada')
+        return
+    }
+
+    const today = currentDate()
+    if (!isDailyAccountConfirmed(accountId, today)) {
+        showDailyAccountConfirm.value = true
+        return
+    }
+
+    await performSave()
+}
+
+async function performSave() {
     const data = {
-        categoryId: categoryId.value,
+        categoryId: categoryId.value!,
         amount: Number(amount.value),
         description: notes.value,
         date: String(infoDate.value),
@@ -125,7 +151,7 @@ const save = async() => {
         })
         : await createTransaction({
             type: activeType.value,
-            ...data
+            ...data,
         })
 
     if (success) {
@@ -134,6 +160,14 @@ const save = async() => {
             router.push({ name: 'List' })
         }
     }
+}
+
+function onDailyAccountConfirm() {
+    const accountId = config.account?.id
+    if (accountId == null) return
+
+    markDailyAccountConfirmed(accountId, currentDate())
+    void performSave()
 }
 
 function clearForm () {
@@ -289,5 +323,11 @@ onMounted(async() => {
                 </button>
             </div>
         </div>
+
+        <DailyAccountConfirmModal
+            v-model="showDailyAccountConfirm"
+            :account-name="accountDisplayName"
+            @confirm="onDailyAccountConfirm"
+        />
     </template>
 </template>

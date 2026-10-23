@@ -1,18 +1,26 @@
 import type { TransactionItem } from '@/interfaces';
-import { EXPORT_COLUMNS, getExportRows } from './transactionExport';
+import { EXPORT_COLUMNS, mapTransactionToExportRow } from './transactionExport';
+import { formatExportDate } from '@/utils/date';
 
 function escapeTsvCell(value: string | number): string {
   return String(value).replace(/\t/g, ' ').replace(/\r?\n/g, ' ');
 }
 
+function getTsvExportRows(transactionsList: TransactionItem[]) {
+  return transactionsList
+    .map((transaction) => ({
+      ...mapTransactionToExportRow(transaction),
+      FECHA: formatExportDate(transaction.date),
+    }))
+    .toReversed();
+}
+
 export function buildTransactionsTsv(transactionsList: TransactionItem[]): string {
-  const rows = getExportRows(transactionsList);
-  const header = EXPORT_COLUMNS.join('\t');
-  const body = rows
+  const rows = getTsvExportRows(transactionsList);
+
+  return rows
     .map((row) => EXPORT_COLUMNS.map((column) => escapeTsvCell(row[column])).join('\t'))
     .join('\n');
-
-  return body ? `${header}\n${body}` : header;
 }
 
 export async function copyTransactionsToClipboard(transactionsList: TransactionItem[]): Promise<boolean> {

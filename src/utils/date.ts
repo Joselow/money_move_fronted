@@ -46,6 +46,15 @@ export const formatIsoHours = (date: string) => {
     return formattedDate
 }
 
+/** Fecha para TSV: 28/09/2026 (sin desfase por zona horaria) */
+export const formatExportDate = (date: string) => {
+    if (!date) return ''
+    const dateOnly = date.slice(0, 10)
+    const [year, month, day] = dateOnly.split('-')
+    if (!year || !month || !day) return dateOnly
+    return `${day.padStart(2, '0')}/${month.padStart(2, '0')}/${year}`
+}
+
 // fin de mes
 export const endOfMonth = () => {
     const today = dayjs();

@@ -11,6 +11,10 @@ export const currentDate = () => {
     return today.format('YYYY-MM-DD')
 }
 
+export const addDays = (date: string, days: number) => {
+    return dayjs(date.slice(0, 10)).add(days, 'day').format('YYYY-MM-DD')
+}
+
 export const formatHours = (date: string) => {
     return dayjs(date).format('DD/MM/YY h:mm A')
 }

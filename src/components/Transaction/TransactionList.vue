@@ -10,7 +10,7 @@ import EmptyRecords from '@/commons/EmptyRecords.vue';
 import { exportTransactionsToExcel } from '@/helpers/exportExcel';
 import { copyTransactionsToClipboard } from '@/helpers/exportTsv';
 import { toast } from 'vue-sonner';
-import { currentDate, formatOnlyHours, formatFullDateText, formatDate, dateSeparateBy } from '@/utils/date';
+import { currentDate, formatOnlyHours, formatFullDateText, formatDate, dateSeparateBy, addDays } from '@/utils/date';
 import { formatCurrency } from '@/utils/format';
 
 import { useTransaction } from '@/composables/useTransaction';
@@ -78,15 +78,11 @@ const handleChangeDate = async (e: Event) => {
     filters.startDate = currentDate()
   }
 
-  filters.offset = 0
-  transactions.value = []
-  getTransactions()
+  reloadForDateFilter()
 }
 
 const handleChangeEndDate = async () => {
-    filters.offset = 0
-    transactions.value = []
-    getTransactions()
+    reloadForDateFilter()
 }
 
 const changeEndDate = async () => {
@@ -203,9 +199,30 @@ const formatFilterDate = (date: string, prefijo: string = '') => {
 
 const removeFilterEndDate = async () => {
     filters.endDate = null
+    reloadForDateFilter()
+}
+
+function reloadForDateFilter() {
+    filters.offset = 0
     transactions.value = []
     getTransactions()
 }
+
+function shiftStartDate(days: number) {
+    filters.startDate = addDays(filters.startDate, days)
+    reloadForDateFilter()
+}
+
+function shiftEndDate(days: number) {
+    const base = filters.endDate ?? filters.startDate
+    filters.endDate = addDays(base, days)
+    reloadForDateFilter()
+}
+
+const dateNavButtonClass =
+    'inline-flex shrink-0 items-center justify-center w-8 h-8 rounded-full border border-neutral-700/35 bg-neutral-900/30 text-neutral-500 hover:text-neutral-300 hover:bg-neutral-800/50 hover:border-neutral-600/40 transition-colors cursor-pointer'
+
+const dateNavIconClass = 'text-[10px] leading-none'
 
 
 
@@ -242,50 +259,81 @@ const removeFilterEndDate = async () => {
             <section class="shadow-lg rounded-xl py-2 text-white shadow-lg">
                 <div class="flex justify-between items-center">
                     <div class="w-full leading-none flex gap-5 flex justify-between ">
-                        <div class="flex gap-2 flex-wrap">
-                            <div>
+                        <div class="flex gap-3 flex-wrap">
+                            <div class="flex items-center gap-1">
+                                <button
+                                    type="button"
+                                    :class="dateNavButtonClass"
+                                    title="Día anterior"
+                                    @click="shiftStartDate(-1)"
+                                >
+                                    <i class="pi pi-chevron-left" :class="dateNavIconClass" />
+                                </button>
                                 <input ref="dateInput" class="text-sm hidden" type="date" v-model="filters.startDate"
                                     @change="handleChangeDate"
                                 >
                                 <div
                                     @click="changeDate"
                                 >
-                                    <span class="inline-block text-sm cursor-pointer hover:bg-neutral-600 bg-neutral-700/50 rounded-full px-3 py-2"
+                                    <span class="inline-block text-sm cursor-pointer hover:bg-neutral-600 bg-neutral-700/50 rounded-full px-3 py-2 min-w-[7rem] text-center"
                                     >
                                         {{ formatFilterDate(filters.startDate, 'Del ') }}
                                         <i class="ml-1 pi pi-pencil"></i>
                                     </span>
                                 </div>
+                                <button
+                                    type="button"
+                                    :class="dateNavButtonClass"
+                                    title="Día siguiente"
+                                    @click="shiftStartDate(1)"
+                                >
+                                    <i class="pi pi-chevron-right" :class="dateNavIconClass" />
+                                </button>
                             </div>
-                            <div class="flex gap-2">
+                            <div class="flex items-center gap-1">
+                                <button
+                                    v-if="filters.endDate"
+                                    type="button"
+                                    :class="dateNavButtonClass"
+                                    title="Día anterior"
+                                    @click="shiftEndDate(-1)"
+                                >
+                                    <i class="pi pi-chevron-left" :class="dateNavIconClass" />
+                                </button>
                                 <input ref="dateEndInput" class="text-sm hidden" type="date" v-model="filters.endDate"
                                     @change="handleChangeEndDate"
                                 >
-                                <div
-                                    @click="changeEndDate"
-                                >   
+                                <div @click="changeEndDate">
                                     <template v-if="filters.endDate">
-                                        <span class="inline-block text-sm cursor-pointer hover:bg-indigo-800 bg-indigo-800/70 rounded-full px-3 py-2">
+                                        <span class="inline-block text-sm cursor-pointer hover:bg-indigo-800 bg-indigo-800/70 rounded-full px-3 py-2 min-w-[7rem] text-center">
                                             {{ formatFilterDate(filters.endDate, 'Al ') }}
                                             <i class="ml-1 pi pi-pencil"></i>
-                                        </span> 
+                                        </span>
                                     </template>
-                                    <template v-else>      
-                                        <span class="cursor-pointer text-indigo-400 inline-block hover:bg-indigo-600/60 rounded-full px-3 py-2">
+                                    <template v-else>
+                                        <span class="cursor-pointer text-indigo-400 inline-flex items-center justify-center hover:bg-indigo-600/60 rounded-full px-3 py-2 min-w-[7rem] min-h-[2.25rem]">
                                             <i class="pi pi-calendar-plus text-lg"></i>
                                         </span>
                                     </template>
                                 </div>
-                                <div>
-                                    <span 
-                                        title="Borrar fecha"
-                                        class="inline-block  cursor-pointer hover:bg-red-900/60 hover:text-white text-red-500 border border-red-600/60 rounded-lg px-2 py-2"
-                                        v-if="filters.endDate"
-                                        @click="removeFilterEndDate"
-                                    >
-                                        <i class="pi pi-calendar-times text-lg"></i>
-                                    </span>
-                                </div>
+                                <button
+                                    v-if="filters.endDate"
+                                    type="button"
+                                    :class="dateNavButtonClass"
+                                    title="Día siguiente"
+                                    @click="shiftEndDate(1)"
+                                >
+                                    <i class="pi pi-chevron-right" :class="dateNavIconClass" />
+                                </button>
+                                <button
+                                    v-if="filters.endDate"
+                                    type="button"
+                                    title="Borrar fecha"
+                                    class="inline-flex shrink-0 items-center justify-center w-9 h-9 rounded-lg cursor-pointer hover:bg-red-900/60 hover:text-white text-red-500 border border-red-600/60 transition-colors"
+                                    @click="removeFilterEndDate"
+                                >
+                                    <i class="pi pi-calendar-times text-lg" />
+                                </button>
                             </div>
                         </div>
                         <!-- <div>
